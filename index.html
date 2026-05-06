@@ -102,6 +102,54 @@
   .day-content { display: none; }
   .day-content.active { display: block; }
 
+  /* Weight tracking */
+  .weight-log-btn.first {
+    background: none; border: none; padding: 0;
+    color: var(--accent); font-weight: 600; font-size: 12px;
+    cursor: pointer; margin-top: 5px; display: block; text-align: left;
+  }
+  .weight-last {
+    margin-top: 6px;
+    color: var(--text-muted); font-size: 12.5px;
+    cursor: default; user-select: none;
+  }
+  .weight-last[onclick] { cursor: pointer; }
+  .weight-last b { color: var(--text); font-weight: 700; }
+  .weight-last .hist-arrow { color: var(--text-muted); font-size: 9px; margin-left: 3px; }
+  .weight-form {
+    display: flex; gap: 6px; margin-top: 8px;
+    padding-top: 8px; border-top: 1px dashed var(--border);
+    align-items: stretch;
+  }
+  .weight-input {
+    flex: 1; padding: 7px 10px; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: #fff;
+    font-size: 14px; font-family: inherit; color: var(--text);
+    min-width: 0;
+  }
+  .weight-input:focus { outline: none; border-color: var(--accent); }
+  .weight-save, .weight-cancel {
+    padding: 7px 12px; border-radius: 6px; border: none;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .weight-save { background: var(--accent); color: #fff; }
+  .weight-cancel { background: var(--tab-bg); color: var(--text-muted); padding: 7px 10px; }
+  .weight-history {
+    margin-top: 6px; padding: 8px 10px;
+    background: var(--bg); border-radius: 6px;
+    font-size: 12px; line-height: 1.6; color: var(--text-muted);
+  }
+  .weight-history-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 0;
+  }
+  .weight-history-row b { color: var(--text); font-weight: 700; }
+  .weight-delete {
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; padding: 2px 6px; font-size: 14px; line-height: 1;
+  }
+
   /* Header with help button */
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; }
   .help-btn {
@@ -258,6 +306,10 @@
       <li><b>Reset checkboxes</b> clears progress for the current day + week only.</li>
     </ul>
 
+    <h4>Tracking Your Weights</h4>
+    <p>Tap <b>+ Log weight</b> on any exercise to record what you used. Your last entry shows up below the card so you know what to beat next time. Tap that "Last:" line to expand the full history — and tap × on any entry to delete it.</p>
+    <p class="muted">Your weight history is stored privately in this browser on this device. If two people open the same tracker URL on different phones, each person sees only their own data — nothing is shared. The flip side: if you switch phones or clear Safari, your history goes with it.</p>
+
     <p class="muted" style="margin-top:18px; font-size:12px;">Program by Eugene Teo · Foreword by Matt D'Avella</p>
 
   </div>
@@ -384,6 +436,75 @@ function resetDay() {
   render();
 }
 
+// ---------- Weight tracking (localStorage) ----------
+const STORAGE_KEY = "minimalift_weights_v1";
+let weightLog = {};
+let editingWeight = null;
+let showingHistory = {};
+
+function loadWeights() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    weightLog = raw ? JSON.parse(raw) : {};
+  } catch (e) { weightLog = {}; }
+}
+function saveWeights() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(weightLog)); }
+  catch (e) { /* storage full or unavailable; ignore silently */ }
+}
+function getLastWeight(exName) { return (weightLog[exName] || [])[0]; }
+function getHistory(exName) { return weightLog[exName] || []; }
+function formatHistDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return (d.getMonth() + 1) + "/" + d.getDate();
+}
+function startLogWeight(exName) {
+  editingWeight = exName;
+  render();
+  setTimeout(() => {
+    const inp = document.querySelector('input[data-wname="' + CSS.escape(exName) + '"]');
+    if (inp) { inp.focus(); inp.select(); }
+  }, 30);
+}
+function cancelLogWeight() {
+  editingWeight = null;
+  render();
+}
+function saveLogWeight(exName) {
+  const inp = document.querySelector('input[data-wname="' + CSS.escape(exName) + '"]');
+  if (inp) {
+    const val = inp.value.trim();
+    if (val) {
+      if (!weightLog[exName]) weightLog[exName] = [];
+      weightLog[exName].unshift({
+        weight: val,
+        date: new Date().toISOString().slice(0, 10),
+        week: currentWeek
+      });
+      // Cap history at 20 most recent entries per exercise
+      weightLog[exName] = weightLog[exName].slice(0, 20);
+      saveWeights();
+    }
+  }
+  editingWeight = null;
+  render();
+}
+function toggleHistory(exName) {
+  showingHistory[exName] = !showingHistory[exName];
+  render();
+}
+function deleteEntry(exName, idx) {
+  if (!confirm("Delete this weight entry?")) return;
+  if (weightLog[exName]) {
+    weightLog[exName].splice(idx, 1);
+    if (weightLog[exName].length === 0) delete weightLog[exName];
+    saveWeights();
+    render();
+  }
+}
+function escAttr(s) { return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;"); }
+function escJs(s) { return s.replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
+
 // Build the sections for a day, injecting the right warm-up for Day 1 based on week
 function getSectionsForDay(dayKey) {
   const day = DATA[dayKey];
@@ -431,6 +552,34 @@ function renderDay(dayKey) {
         html += `<button class="subs-toggle" onclick="toggleSubs('${dayKey}','${ex.name.replace(/'/g,"\\'")}');event.preventDefault()">${showSubs?'Hide':'Show'} substitutes</button>`;
         if (showSubs) html += `<div class="subs-text">Swap with: ${ex.subs.join(' · ')}</div>`;
       }
+      // Weight tracking UI
+      const escNm = escJs(ex.name);
+      const lastEntry = getLastWeight(ex.name);
+      const histEntries = getHistory(ex.name);
+      const isEditing = editingWeight === ex.name;
+      const showHist = !!showingHistory[ex.name];
+      if (isEditing) {
+        const prefill = lastEntry ? lastEntry.weight : "";
+        html += `<div class="weight-form">`;
+        html += `<input class="weight-input" type="text" inputmode="decimal" autocomplete="off" data-wname="${escAttr(ex.name)}" placeholder="weight (e.g. 135 lbs)" value="${escAttr(prefill)}">`;
+        html += `<button class="weight-save" onclick="saveLogWeight('${escNm}')">Save</button>`;
+        html += `<button class="weight-cancel" onclick="cancelLogWeight()" aria-label="Cancel">×</button>`;
+        html += `</div>`;
+      } else {
+        // + Log weight link, always below substitutes
+        html += `<button class="weight-log-btn first" onclick="startLogWeight('${escNm}')">+ Log weight</button>`;
+        if (lastEntry) {
+          const expandable = histEntries.length > 1;
+          html += `<div class="weight-last"${expandable ? ` onclick="toggleHistory('${escNm}')"` : ''}>Last: <b>${lastEntry.weight}</b> · Wk ${lastEntry.week}, ${formatHistDate(lastEntry.date)}${expandable ? ` <span class="hist-arrow">${showHist ? '▲' : '▼'}</span>` : ''}</div>`;
+          if (showHist && histEntries.length > 1) {
+            html += `<div class="weight-history">`;
+            histEntries.forEach((h, i) => {
+              html += `<div class="weight-history-row"><span><b>${h.weight}</b> · Wk ${h.week}, ${formatHistDate(h.date)}</span><button class="weight-delete" onclick="deleteEntry('${escNm}', ${i})" aria-label="Delete">×</button></div>`;
+            });
+            html += `</div>`;
+          }
+        }
+      }
       html += `</div></div></div>`;
     });
     html += `</div></div>`;
@@ -440,6 +589,7 @@ function renderDay(dayKey) {
 }
 
 function render() { renderDay("day1"); renderDay("day2"); }
+loadWeights();
 render();
 
 function openHelp() {
