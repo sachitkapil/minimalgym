@@ -101,12 +101,88 @@
   .link-icon { flex-shrink: 0; }
   .day-content { display: none; }
   .day-content.active { display: block; }
+
+  /* Header with help button */
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .help-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong); background: transparent;
+    color: var(--text-muted); font-weight: 700; font-size: 15px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 4px; transition: all 0.15s;
+  }
+  .help-btn:active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Modal overlay */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(20, 18, 14, 0.55);
+    z-index: 99; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  }
+  .modal-backdrop.open { display: block; }
+  .modal {
+    display: none; position: fixed; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100% - 24px); max-width: 460px;
+    max-height: calc(100vh - 60px);
+    background: var(--card-bg); border-radius: 14px;
+    z-index: 100; overflow: hidden;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .modal.open { display: flex; }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 18px; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .modal-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+  .modal-close {
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: var(--tab-bg); color: var(--text); font-size: 18px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .modal-body {
+    overflow-y: auto; padding: 4px 18px 20px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-body h4 {
+    font-size: 11px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--accent);
+    margin: 18px 0 8px;
+  }
+  .modal-body h4:first-child { margin-top: 14px; }
+  .modal-body p { font-size: 14px; line-height: 1.55; color: var(--text); margin-bottom: 8px; }
+  .modal-body p.muted { color: var(--text-muted); font-size: 13px; }
+  .modal-body ul { list-style: none; padding: 0; margin: 4px 0 8px; }
+  .modal-body li {
+    font-size: 14px; line-height: 1.5; color: var(--text);
+    padding: 4px 0 4px 14px; position: relative;
+  }
+  .modal-body li::before {
+    content: "·"; color: var(--accent); font-weight: 900;
+    position: absolute; left: 2px; font-size: 18px; line-height: 1.2;
+  }
+  .modal-body li b { font-weight: 700; }
+  .modal-body .schedule {
+    background: var(--bg); border-radius: 8px;
+    padding: 10px 14px; margin: 6px 0 4px;
+    font-size: 13.5px; line-height: 1.7;
+  }
+  .modal-body .schedule b { font-weight: 700; color: var(--text); }
+  .modal-body .schedule span { color: var(--text-muted); }
 </style>
 </head>
 <body>
 
-<h1>Minimalift</h1>
-<p class="subtitle">Phase 1 · 2-Day Full Body</p>
+<div class="header-row">
+  <div>
+    <h1>Minimalift</h1>
+    <p class="subtitle">Phase 1 · 2-Day Full Body</p>
+  </div>
+  <button class="help-btn" onclick="openHelp()" aria-label="About this program">?</button>
+</div>
 
 <div class="week-row">
   <button class="week-btn active" onclick="setWeek(1)">Wk 1</button>
@@ -128,6 +204,64 @@
   Tap exercise names to see video demos on YouTube.<br>
   Day 1 warm-ups change weekly. Day 2 warm-ups stay the same.
 </p>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeHelp()"></div>
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-head">
+    <span class="modal-title" id="helpTitle">About this program</span>
+    <button class="modal-close" onclick="closeHelp()" aria-label="Close">×</button>
+  </div>
+  <div class="modal-body">
+
+    <h4>What is Minimalift?</h4>
+    <p>A minimalist strength program by Eugene Teo: how much progress can you make in the least amount of time? About two hours of lifting per week, with the fluff stripped out — just the essentials that actually drive results.</p>
+
+    <h4>Phase 1 — The Base</h4>
+    <p>This is the foundation. Slightly higher reps, shorter rest periods, and exercise selection that emphasizes range of motion and joint endurance. The point is to build recovery and joint integrity now so you can push harder in Phases 2 and 3 without burning out. Run this phase for 4 weeks minimum, up to 8 weeks if you're still progressing.</p>
+
+    <h4>Your Weekly Schedule</h4>
+    <div class="schedule">
+      <b>Mon</b> <span>· Day 1 (Squat + Press)</span><br>
+      <b>Tue</b> <span>· Rest or Cardio</span><br>
+      <b>Wed</b> <span>· Rest</span><br>
+      <b>Thu</b> <span>· Day 2 (Deadlift + Pull)</span><br>
+      <b>Fri</b> <span>· Rest or Bonus</span><br>
+      <b>Sat</b> <span>· Mobility or Cardio</span><br>
+      <b>Sun</b> <span>· Rest</span>
+    </div>
+    <p class="muted">Shift the days around to suit your week — what matters is two full-body sessions with recovery between.</p>
+
+    <h4>Workout Anatomy</h4>
+    <ul>
+      <li><b>Warm Up</b> — Two movements to prep the body. Day 1's warm-up rotates each week; Day 2's stays the same.</li>
+      <li><b>Strength &amp; Condition</b> — The main work, run as a 12-minute EMOM (see below).</li>
+      <li><b>Swole &amp; Flexy</b> — Hypertrophy and mobility-focused movements. Add 1–2 extra sets if you have time.</li>
+      <li><b>Accessories</b> — Smaller isolation work to round things out.</li>
+    </ul>
+
+    <h4>The 12-Minute EMOM</h4>
+    <p>Set a timer for 12 minutes. Every 2 minutes on the minute, do one set of each of the two main lifts (e.g. 5 squats, then 5 Z-presses). Rest with whatever time is left in the 2-minute window. That gives you 6 rounds total. Start light and ramp up — your heaviest set should land around Set 4 or 5.</p>
+
+    <h4>Reading Each Card</h4>
+    <ul>
+      <li><b>Exercise name</b> — tap it to open a YouTube demo in a new tab.</li>
+      <li><b>Sets / Reps / Rest</b> — rest periods are guidelines; adjust if you need.</li>
+      <li><b>Notes</b> — technique cues or specifics for that movement.</li>
+      <li><b>Substitutes</b> — tap "Show substitutes" if you can't do the listed exercise.</li>
+    </ul>
+
+    <h4>Using This Tracker</h4>
+    <ul>
+      <li>Use <b>Wk 1–4</b> to switch weeks. Day 1's warm-up changes per week; everything else stays the same.</li>
+      <li>Use <b>Day 1 / Day 2</b> tabs to switch sessions.</li>
+      <li>Tap the checkbox to mark a set complete. The progress bar updates automatically.</li>
+      <li><b>Reset checkboxes</b> clears progress for the current day + week only.</li>
+    </ul>
+
+    <p class="muted" style="margin-top:18px; font-size:12px;">Program by Eugene Teo · Foreword by Matt D'Avella</p>
+
+  </div>
+</div>
 
 <script>
 const LINK_SVG = '<svg class="link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
@@ -307,6 +441,19 @@ function renderDay(dayKey) {
 
 function render() { renderDay("day1"); renderDay("day2"); }
 render();
+
+function openHelp() {
+  document.getElementById("modalBackdrop").classList.add("open");
+  document.getElementById("helpModal").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeHelp() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+  document.getElementById("helpModal").classList.remove("open");
+  document.body.style.overflow = "";
+}
+// Close on Escape
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeHelp(); });
 </script>
 </body>
 </html>
